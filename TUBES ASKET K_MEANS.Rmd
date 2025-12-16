@@ -1,0 +1,93 @@
+---
+title: "Clustering ASKET"
+author: "Vrisma Shevia Anggraini"
+date: "2024-12-04"
+output:
+  word_document: default
+  html_document: default
+  pdf_document: default
+---
+
+```{r}
+install.packages("factorextra")
+```
+
+```{r}
+# Library yang dibutuhkan
+library(readxl)
+library(cluster)
+library(factoextra)
+library(tidyverse)
+```
+
+
+```{r}
+library(readxl)
+data_askett <- read_excel("C:/Users/vrism/Downloads/data_askett.xlsx", 
+    sheet = "RATA - RATA")
+data<-data.frame(data_askett)
+```
+
+```{r}
+# Pilih kolom numerik
+data_numeric <- select_if(data, is.numeric)
+data2 <- data_numeric  # Salin data numerik untuk diproses lebih lanjut
+```
+
+```{r}
+# Uji multikolinearitas 
+cek_VIF <- function(data) {
+   corr <- as.matrix(cor(data, use = "complete.obs"))  # Hindari NA
+   VIF <- diag(solve(corr))
+   return(VIF)
+}
+cek_VIF(data2)
+```
+```{r}
+# Visualisasi Boxplot
+boxplot(data2, main = "Boxplot Kolom Numerik", las = 2, col = rainbow(ncol(data2)))
+boxplot(log1p(data2), main = "Boxplot Kolom Numerik (Log)", las = 2, col = "skyblue")
+```
+```{r}
+# Tentukan jumlah klaster terbaik
+fviz_nbclust(data2, kmeans, method = "wss")  # Metode WSS
+fviz_nbclust(data2, kmeans, method = "silhouette")  # Metode Silhouette
+```
+
+
+
+
+```{r}
+# K-Means Clustering
+final <- kmeans(data2, centers = 8)
+print(final)
+```
+
+
+
+```{r}
+# Visualisasi Klaster
+fviz_cluster(final, data = data2)
+```
+
+
+
+```{r}
+# Deskripsi tiap klaster
+data2 %>%
+  mutate(cluster = final$cluster) %>%
+  group_by(cluster) %>%
+  summarise_all(mean, na.rm = TRUE)
+
+```
+
+```{r}
+# Visualisasi Silhouette
+value_final <- silhouette(final$cluster, dist(data2))
+fviz_silhouette(value_final)
+```
+Kriteria 0.87 berarti silhouette nya berstruktur kuat
+```{r}
+
+```
+
